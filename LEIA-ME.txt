@@ -186,7 +186,10 @@ NOVIDADES DESTA VERSÃO
   Pode desligar em Definições > Aspeto.
 - Ao abrir, a sincronização não volta a verificar as fotografias se nada mudou.
   Definições > Sincronização > "Verificar todas as fotografias" força a verificação completa.
-- Definições > Campos dos episódios: mudar o nome, retirar ou acrescentar campos.
+- Campos dos episódios (Visto, Notas, ou novos) estão agora em Definições > Campos das fichas: em "Editar campo" marque "Cada episódio das temporadas".
+  Só o ano e os nomes (original e em português) não se podem apagar; todos os outros podem ser editados, apagados ou acrescentados.
+- Definições > "Coleções e campos das fichas principais" passou para antes de "Campos das fichas".
+- Botões + e − por cima de "Cartazes" abrem ou fecham todas as décadas.
 - Ficha: "Fechar" fica no fundo, depois de "Editar"; a foto ocupa a largura do ecrã (toque para ampliar).
 - Ao escrever, aparece uma barra por cima do teclado; deslize para baixo para o fechar.
 - O texto da lista principal já não fica selecionado.
