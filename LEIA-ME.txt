@@ -1,0 +1,186 @@
+A MINHA CINEMATECA — GUIA DE INSTALAÇÃO
+========================================
+
+EXPERIMENTAR ANTES DE PUBLICAR: pode abrir o index.html no Chrome ou Edge do PC.
+O que criar assim fica ligado a esse ficheiro e não passa sozinho para o endereço
+publicado. Se usar uma pasta de fotografias, no endereço publicado escolha a mesma
+pasta e carregue em "Repor". A sincronização e os telemóveis devem ser feitos já
+com a app publicada.
+
+Ordem: 1) publicar a app  2) computador  3) Dropbox  4) telemóveis.
+Faz-se uma vez. Os nomes dos botões do GitHub e do Dropbox podem mudar ligeiramente.
+Se algum serviço pedir cartão bancário, pare e diga-me.
+
+
+1. PUBLICAR A APP (GitHub Pages, gratuito)
+------------------------------------------
+O GitHub guarda apenas o programa. As suas fichas e fotografias NÃO vão para lá.
+
+a) Descomprima o ficheiro cinemateca.zip (botão direito > Extrair tudo).
+b) Crie conta em https://github.com (plano Free).
+c) "New repository". Nome: cinemateca. Escolha "Public". "Create repository".
+d) Carregue em "uploading an existing file". Arraste TODOS os ficheiros de dentro
+   da pasta extraída (os ficheiros, não a pasta). "Commit changes".
+e) No repositório: Settings > Pages. Em "Source" escolha "Deploy from a branch",
+   ramo "main", pasta "/ (root)". "Save".
+f) Pode demorar até 10 minutos. O endereço fica:
+   https://O-SEU-UTILIZADOR.github.io/cinemateca/
+
+
+2. COMPUTADOR PRINCIPAL (Windows, Chrome ou Edge)
+-------------------------------------------------
+a) Crie uma pasta vazia, por exemplo Documentos\Cinemateca.
+b) Abra o endereço no Chrome ou Edge. Se quiser um ícone próprio, use o botão
+   "Instalar" na barra de endereço.
+c) Escolha "Computador principal".
+d) No ecrã "Pasta das fotografias" (aparece só na primeira vez) carregue em
+   "Escolher pasta" > a pasta vazia > permitir gravar. Para mudar mais tarde:
+   Definições > Pasta e cópia de segurança.
+   O navegador pode voltar a pedir autorização ao primeiro clique; se oferecer
+   "Permitir em todas as visitas", aceite. Um ponto vermelho no botão
+   "Definições" indica que a pasta não está ligada.
+e) "Importar capas de uma pasta" > escolha a pasta com as suas fotografias >
+   confira os totais > "Importar". Mantenha a janela aberta até "Concluído".
+   Se parar, repita: o que já entrou não é duplicado.
+   Com a lista que enviou, o esperado é 976 filmes, 54 séries e 33 fichas
+   em "A preencher".
+
+Os seus ficheiros não são alterados nem renomeados. A app copia os originais para
+a pasta que ligou, por isso precisa de espaço livre igual ao das fotografias.
+
+
+3. DROPBOX (gratuito, 2 GB)
+---------------------------
+a) Crie conta em https://www.dropbox.com/basic
+b) Abra https://www.dropbox.com/developers/apps > "Create app".
+   - "Scoped access"
+   - "App folder"  (a app só vê a sua própria pasta)
+   - Um nome à sua escolha (tem de ser único, ex.: cinemateca-oseunome)
+c) Separador "Permissions": marque
+      account_info.read
+      files.metadata.read
+      files.content.read
+      files.content.write
+   e carregue em "Submit". Faça isto ANTES de ligar a app.
+d) Separador "Settings": copie a "App key". Não precisa do "App secret".
+e) Na Cinemateca: Definições > Ligar ao Dropbox
+      1. colar a App key
+      2. "Preparar autorização" e abrir a ligação
+      3. no Dropbox, permitir e copiar o código
+      4. colar o código > "Ligar"
+f) Carregue em "Sincronizar". A primeira vez envia todas as imagens: use uma boa
+   ligação e não feche a app.
+
+O Dropbox recebe cópias reduzidas (até 1600 px), não os originais. Estimo menos de
+1 GB para cerca de 1200 fotografias; o valor real aparece nas Definições.
+
+
+4. TELEMÓVEIS
+-------------
+iPhone: abra o endereço no Safari > Partilhar > "Adicionar ao ecrã principal".
+        Abra SEMPRE pelo ícone e configure aí (o ícone e o Safari não partilham dados).
+Android: abra no Chrome > menu ⋮ > "Instalar app" ou "Adicionar ao ecrã principal".
+
+Escolha "Telemóvel" > Definições > Ligar ao Dropbox (a mesma App key; o código é
+pedido de novo em cada aparelho) > "Sincronizar", de preferência em Wi-Fi.
+Nas Definições pode guardar "Toda a galeria" ou "Só as capas".
+
+
+UTILIZAÇÃO
+----------
+- Sem barra de endereço: instale a app (ver pontos 2 e 4) e abra-a pelo ícone.
+  No Android abre em ecrã inteiro; no iPhone sem barra do navegador (a hora e a
+  bateria mantêm-se); no computador numa janela própria, que a app tenta maximizar.
+  Num separador do navegador passa a ecrã inteiro no primeiro clique (Esc sai;
+  desliga-se em Definições > Aspeto). No iPhone só é possível instalando.
+  Um ficheiro aberto diretamente do disco não se pode instalar.
+  Se já tinha o ícone, remova-o e volte a instalar.
+- Definições > Ordenação: que campos aparecem em "Ordenar", por que posição,
+  crescente ou decrescente, e a ordem ao abrir a app.
+- "Nome" é o nome no idioma original; "Nome em português" é opcional.
+- Definições > Campos das fichas > Editar: escolha onde cada campo se aplica
+  (Filmes, ficha da série, cada temporada, Wish list ou coleções suas).
+- Séries: a série tem a sua ficha e fotografias; cada temporada também. Abra a
+  série e toque numa temporada. Para alterar: "Editar temporada".
+- Sair de uma ficha ou das Definições com alterações: a app pergunta se quer
+  guardar. Ao fechar a janela, o navegador mostra o seu próprio aviso; se uma
+  ficha ficar por guardar, a app propõe recuperá-la na abertura seguinte.
+- Fechar uma página ou janela: botão "Fechar"; no telemóvel também pode deslizar
+  para baixo (pelo topo, ou pelo conteúdo quando está no início). A fotografia
+  ampliada fecha da mesma forma quando não está com zoom.
+- "Home" (no cabeçalho, no título, ou o botão que aparece em baixo): volta ao topo.
+- Vista em lista: a largura das colunas acompanha o texto mais comprido, até à
+  largura do ecrã; o que não couber passa para a linha seguinte.
+- Texto de cada ficha: Definições > Coleções > abrir a coleção. Escolha "Lista" ou
+  "Cartazes" (são independentes), veja o exemplo, arraste ≡ para ordenar, marque
+  "Mostrar título", escolha "Nova linha" ou "Mesma linha" e carregue em
+  "Guardar definições". Na lista, um aviso diz quando o texto passa de linha.
+- Botões de filtro por baixo da pesquisa: Definições > Botões de filtro. Escolha
+  os campos das fichas (género, ano, realizador, atores...) e a ordem. Cada botão
+  abre os valores desse campo; vários filtros somam-se. "Limpar filtros" repõe.
+- Definições: cada tema abre e fecha ao tocar. Os botões + e − junto a "Fechar"
+  abrem ou fecham tudo.
+- Sair: "Fechar app" ou o botão "voltar" pedem confirmação (o "voltar" fecha
+  primeiro a janela que estiver aberta). Fechar o separador no PC mostra o aviso do
+  próprio navegador. Alguns navegadores não deixam a página fechar-se sozinha:
+  nesse caso aparece "Até à próxima" e fecha-se a janela à mão. No iPhone, fechar
+  a app pelo sistema não mostra aviso.
+- Ano e Género escolhem-se numa janela. A lista de géneros edita-se em Definições >
+  Géneros (computador); mudar o nome ou apagar um género aplica-se às fichas.
+- Atores secundários: um por linha, "+ Adicionar ator" para mais. Atores e
+  realizador sugerem nomes já escritos noutras fichas.
+- Definições > REPOR DADOS DE ORIGEM: escolha o que apagar (fichas por coleção,
+  campos, coleções, géneros, ordenação, pesquisas). Com a pasta ligada, é gravada
+  antes uma cópia "dados-antes-de-repor-....json". Os originais ficam na pasta.
+- Definições > Aspeto: tema escuro ou claro.
+- A pesquisa guarda o seu próprio histórico em cada aparelho (pode apagar uma
+  pesquisa com ✕ ou limpar tudo).
+- Sincronizar: um botão, em cada aparelho. Há opção de sincronizar ao abrir.
+  Para uma alteração passar do telemóvel para o PC: Sincronizar no telemóvel e
+  depois no PC. Não precisam de estar ligados ao mesmo tempo.
+- Ficha criada no telemóvel: fica em "A preencher"; o PC avisa ao sincronizar.
+- "A preencher": cada ficha mostra o motivo. Corrija e marque "A ficha está
+  completa" ao editar, ou "Marcar como corrigida".
+  Possíveis repetidos: confirme qual quer manter e apague a outra.
+- Filme/série: ao editar, mude em "Filme ou série (onde fica a ficha)".
+- Wish list: basta o nome. "✓ Já vi" passa a ficha para Filmes ou Séries.
+- Zoom: clique na imagem; roda do rato no PC, dois dedos no telemóvel.
+- Se a mesma ficha mudar em dois aparelhos, a app mostra as duas versões e
+  pergunta qual fica.
+
+
+PARTILHAR (só visualização)
+---------------------------
+No PC: Definições > Exportar lista de visualização > escolha coleções, campos e
+palavra-passe. É criado um ficheiro .html para enviar a quem quiser. Abre num
+navegador de computador; em alguns telemóveis a pré-visualização de ficheiros pode
+não o abrir. Não se atualiza sozinho: exporte de novo quando quiser.
+Quem abrir o endereço da app vê uma app vazia, não a sua coleção.
+
+
+SEGURANÇA DOS DADOS
+-------------------
+- A pasta ligada no PC tem os originais e o ficheiro dados.json (atualizado
+  automaticamente). Copie essa pasta para um segundo disco com regularidade.
+  O Dropbox não substitui esta cópia.
+- Não apague os "dados de sites" do navegador sem ter a pasta em segurança.
+- Repor num PC novo: abrir a app > Computador principal > escolher a pasta >
+  "Repor". Depois voltar a ligar o Dropbox.
+- Definições: "Descarregar cópia dos dados" e "Importar dados de uma cópia"
+  (fichas e definições; as fotografias vêm da pasta de originais).
+
+
+PREENCHIMENTO AUTOMÁTICO (opcional)
+-----------------------------------
+Chave gratuita TMDB (https://www.themoviedb.org/settings/api) para ano, atores,
+género, realizador e resumo. Chave OMDb (https://www.omdbapi.com/apikey.aspx)
+para a nota IMDb. Cole-as nas Definições de cada aparelho onde quiser usar.
+Funciona ficha a ficha e pede confirmação antes de aplicar.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+
+ATUALIZAR A APP
+---------------
+Se receber ficheiros novos, carregue-os no mesmo repositório do GitHub (Add file >
+Upload files). Os seus dados mantêm-se.
