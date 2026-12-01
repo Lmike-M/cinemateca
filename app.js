@@ -27,10 +27,20 @@ function sheet(title,{dlg,onClose}={}){
   const body=h("div",{class:"sb"}),foot=h("div",{class:"sf"}),head=h("h2",{},title);
   const L={body,foot,head};
   L.close=()=>{const i=layers.indexOf(L);if(i>-1)layers.splice(i,1);el.remove();document.body.style.overflow=layers.length?"hidden":""};
-  L.ask=onClose||L.close;
+  L.ask=onClose||L.close;L.el=null;
   const el=h("div",{class:"layer"+(dlg?" dlg":"")},h("div",{class:"sheet",role:"dialog","aria-modal":"true"},h("div",{class:"sh"},head,btn("✕ Fechar",()=>L.ask(),"sm close",{"aria-label":"Fechar"})),body,foot));
-  swipeDown(el.firstChild,body,()=>L.ask());
+  L.el=el;swipeDown(el.firstChild,body,()=>L.ask());
   document.body.append(el);document.body.style.overflow="hidden";layers.push(L);return L}
+/* barra por cima do teclado: deslizar para baixo (ou tocar) fecha o teclado */
+{const bar=h("div",{id:"kbbar",hidden:true,"aria-label":"Fechar o teclado"},h("span",{class:"grab"}),h("span",{class:"kt"},"Deslize para baixo para fechar o teclado"));document.body.append(bar);
+ const vv=window.visualViewport,isField=e=>e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&!["checkbox","radio","file","button"].includes(e.type);
+ const place=()=>{const open=isField(document.activeElement)&&vv&&(innerHeight-vv.height>120);bar.hidden=!open;if(open)bar.style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px"};
+ if(vv){vv.addEventListener("resize",place);vv.addEventListener("scroll",place)}
+ document.addEventListener("focusin",()=>setTimeout(place,250));document.addEventListener("focusout",()=>setTimeout(place,250));
+ let y0=null;const shut=()=>{document.activeElement?.blur();bar.hidden=true};
+ bar.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+ bar.addEventListener("touchmove",e=>{if(y0!==null&&e.touches[0].clientY-y0>18){y0=null;shut()}},{passive:true});
+ bar.addEventListener("click",shut);bar.addEventListener("mousedown",e=>e.preventDefault())}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layers.length)layers[layers.length-1].ask()});
 function confirmBox(title,msg,ok="Confirmar",danger){return new Promise(res=>{const done=v=>{L.close();res(v)};const L=sheet(title,{dlg:true,onClose:()=>done(false)});L.body.append(h("div",{},msg));L.foot.append(btn("Cancelar",()=>done(false)),btn(ok,()=>done(true),danger?"bad":"pri"))})}
 
@@ -128,6 +138,7 @@ const lazy=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersectin
   if(!thumbs.has(k)){const b=await thumbBlob(p);if(b)thumbs.set(k,burl(b))}if(thumbs.has(k))el.src=thumbs.get(k)}),{rootMargin:"600px"});
 function pImg(p){const el=h("img",{alt:""});el._p=p;lazy.observe(el);return el}
 const cropped=new Map();
+function bigImg(p){const el=h("img",{alt:""});el._p=p;lazy.observe(el);fullUrl(p).then(u=>{lazy.unobserve(el);el.src=u}).catch(()=>{});return el}
 async function fullUrl(p){const key=p.id+JSON.stringify(p.edit)+meta.role;
   if(!cropped.has(key)){const src=await bestSource(p);let u;if(!p.edit)u=URL.createObjectURL(src);else{const img=await loadImg(src);u=URL.createObjectURL(await toBlob(render_(img,p.edit,FULL),.95))}cropped.set(key,u);
     if(cropped.size>6){const[k,v]=cropped.entries().next().value;cropped.delete(k);setTimeout(()=>URL.revokeObjectURL(v),30000)}}
@@ -183,7 +194,8 @@ function lightbox(photos,i=0){
   document.body.append(el);document.body.style.overflow="hidden";layers.push(L);show(i)}
 
 /* ---------- lista ---------- */
-const ui={col:pref.get("col","filmes"),sort:pref.get("sort","manual"),desc:pref.get("desc","")==="1",view:pref.get("view","grid"),q:"",filters:{},order:null};
+const ui={col:pref.get("col","filmes"),sort:pref.get("sort","manual"),desc:pref.get("desc","")==="1",view:pref.get("view","grid"),q:"",filters:{},order:null,decOpen:new Set(),decClosed:new Set()};
+const DEC_MIN=40;
 const TODO={id:"_todo",name:"A preencher",kind:"todo",list:["titulo","ano"]};
 const curCol=()=>ui.col==="_todo"?TODO:cfg.collections.find(c=>c.id===ui.col)||cfg.collections[0];
 const colOf=it=>cfg.collections.find(c=>c.id===it.col)||cfg.collections[0];
@@ -234,14 +246,26 @@ function renderList(){
     for(const[id,v]of Object.entries(ui.filters)){const f=cfg.fields.find(f=>f.id===id);if(f)all=all.filter(i=>filterValues(i,f).some(x=>norm(x)===norm(v)))}}
   if(!all.length){const none=![...items.values()].some(i=>inCol(i,col));listArea.replaceChildren(h("div",{class:"empty"},h("h2",{},none?(col.kind==="todo"?"Não há fichas por preencher":`“${col.name}” está vazia`):"Nada encontrado"),h("div",{},none?(store.canWrite?"Cada ficha guarda a capa, fotografias e todas as suas notas.":"Ainda não há títulos para mostrar."):"Experimente outra pesquisa ou retire o filtro."),none&&col.kind!=="todo"&&btn("Adicionar o primeiro título",()=>openForm(null),"pri"),none&&col.kind!=="todo"&&col.kind!=="wish"&&meta.role==="pc"&&btn("Importar capas de uma pasta",importDialog)));return}
   const box=h("div",{class:ui.order?"list ordering":ui.view});
-  for(const it of all){
+  const mkRow=it=>{
     const cover=coverOf(it),total=allPhotos(it).length;
     const th=h("button",{type:"button",class:"th","aria-label":cover?"Ampliar capa de "+titleOf(it):"Abrir "+titleOf(it),onclick:()=>cover?lightbox(shownPhotos(it)):openView(it.id)},cover?pImg(cover):titleOf(it).charAt(0).toUpperCase(),total>1&&h("b",{},String(total)),!ui.order&&ui.view==="grid"&&val(it,fieldBy("imdb"))&&h("span",{class:"rate"},"★ "+val(it,fieldBy("imdb"))));
     const row=h("div",{class:"it","data-id":it.id},th,h("button",{type:"button",class:"info",onclick:()=>{if(!ui.order)openView(it.id)}},h("strong",{},titleOf(it)),metaNode(metaLines(it,col)),col.kind==="todo"&&h("span",{class:"why"},whyText(it))));
     if(ui.order){const grip=btn("≡",null,"grip",{"aria-label":"Arrastar "+titleOf(it)+" (ou usar as setas)"});
       grip.addEventListener("pointerdown",e=>startDrag(e,row,box));
       grip.addEventListener("keydown",e=>{const d=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;if(!d)return;e.preventDefault();const o=ui.order,i=o.indexOf(it.id),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];renderList();listArea.querySelector(`[data-id="${it.id}"] .grip`).focus()});row.append(grip)}
-    box.append(row)}
+    return row};
+  const yf=fieldBy("year"),decOf=it=>{const y=parseInt(yf&&val(it,yf),10);return y>=1000&&y<3000?Math.floor(y/10)*10:0};
+  if(!ui.order&&pref.get("dec","1")==="1"&&all.length>DEC_MIN&&yf){
+    const groups=new Map();for(const it of all){const k=decOf(it);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(it)}
+    const searching=!!ui.q||Object.keys(ui.filters).length>0,key=k=>col.id+":"+k;
+    if(!searching&&![...groups.keys()].some(k=>ui.decOpen.has(key(k))||ui.decClosed.has(key(k))))ui.decOpen.add(key([...groups.keys()][0]));
+    const w=ui.view==="list"?colWidth(all,col):0,wrap=h("div",{class:"decs"});
+    for(const[k,arr]of groups){const open=searching?!ui.decClosed.has(key(k)):ui.decOpen.has(key(k)),lab=k?`${k} – ${k+9}`:"Sem ano";
+      const sec=h("section",{class:"dec"+(open?" open":"")}),hd=h("button",{type:"button",class:"dech","aria-expanded":String(open),onclick:()=>{if(open){ui.decOpen.delete(key(k));ui.decClosed.add(key(k))}else{ui.decOpen.add(key(k));ui.decClosed.delete(key(k))}const y=scrollY;renderList();scrollTo(0,y)}},h("span",{class:"arr","aria-hidden":"true"},open?"▾":"▸"),h("span",{class:"dl"},lab),h("span",{class:"dn"},String(arr.length)));
+      sec.append(hd);if(open){const b=h("div",{class:ui.view});if(w)b.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(100%,${w}px),1fr))`;arr.forEach(it=>b.append(mkRow(it)));sec.append(b)}
+      wrap.append(sec)}
+    listArea.replaceChildren(wrap);return}
+  for(const it of all)box.append(mkRow(it));
   listArea.replaceChildren(box);if(ui.view==="list"&&!ui.order)fitColumns(box,all,col)}
 /* texto junto à miniatura: campos, ordem, títulos e linhas definidos por coleção, para lista e para cartazes */
 const plainByDefault=f=>f.role==="pt"||f.role==="year";
@@ -266,7 +290,8 @@ function textWidth(it,col,c){const rem=parseFloat(getComputedStyle(document.docu
   if(col.kind==="todo")w=Math.max(w,width(`500 ${.8*rem}px ${body}`,whyText(it)));return Math.ceil(w)+6}
 const ROW_EXTRA=66; /* miniatura, espaços e contorno */
 /* a largura das colunas acompanha o texto mais comprido, sem passar a largura do ecrã */
-function fitColumns(box,all,col){const w=Math.max(240,all.reduce((m,i)=>Math.max(m,textWidth(i,col)),0)+ROW_EXTRA);box.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(100%,${w}px),1fr))`}
+const colWidth=(all,col)=>Math.max(240,all.reduce((m,i)=>Math.max(m,textWidth(i,col)),0)+ROW_EXTRA);
+function fitColumns(box,all,col){const w=colWidth(all,col);box.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(100%,${w}px),1fr))`}
 function startDrag(e,row,box,after){e.preventDefault();row.classList.add("dragging");let y=e.clientY;
   const move=ev=>{y=ev.clientY;const next=[...box.children].filter(c=>c!==row).find(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2});if(next){if(row.nextSibling!==next)box.insertBefore(row,next)}else if(box.lastChild!==row)box.append(row)};
   const sc=box.closest(".sb"),tick=setInterval(()=>{const d=y<80?-12:y>innerHeight-80?12:0;if(d)sc?sc.scrollTop+=d:scrollBy(0,d)},16);
@@ -335,7 +360,9 @@ function render(){
 
 /* ---------- ficha ---------- */
 const factList=(it,target)=>h("dl",{},cfg.fields.filter(f=>f.role!=="title"&&f.role!=="pt"&&applies(f,target)&&val(it,f)).map(f=>h("div",{class:f.type==="long"?"wide":null},h("dt",{},f.label),h("dd",{},fmt(f,val(it,f))))));
-const gallery=photos=>photos.length?h("div",{class:"photos"},photos.map((p,i)=>h("button",{type:"button",class:"th","aria-label":"Ampliar fotografia "+(i+1),onclick:()=>lightbox(photos,i)},pImg(p),p.label&&h("b",{},p.label)))):"";
+const gallery=photos=>photos.length?h("div",{class:"photos"},photos.map((p,i)=>h("button",{type:"button",class:"th","aria-label":"Ampliar fotografia "+(i+1),onclick:()=>lightbox(photos,i)},i===0?bigImg(p):pImg(p),p.label&&h("b",{},p.label)))):"";
+const EP_DEFAULT=[{id:"name",label:"Nome do episódio",t:"name"},{id:"seen",label:"Visto",t:"seen"},{id:"note",label:"Notas do episódio",t:"note"}];
+const epFields=(c=cfg)=>c.epFields||EP_DEFAULT,epHas=(t,c=cfg)=>epFields(c).some(f=>f.t===t),epCustom=(c=cfg)=>epFields(c).filter(f=>f.t==="text");
 const epText=s=>s.eps.length?`${s.eps.filter(e=>e.seen).length}/${s.eps.length} episódios vistos`:"Sem episódios registados";
 function openView(id){
   remember();let it=items.get(id);if(!it)return;const col=colOf(it);
@@ -347,13 +374,14 @@ function openView(id){
     return h("div",{class:"season","data-s":s.id},h("button",{type:"button",class:"th","aria-label":ph.length?"Ampliar fotografias de "+s.name:"Abrir "+s.name,onclick:()=>ph.length?lightbox(ph):openSeason(it.id,s.id,L)},ph.length?pImg(ph[0]):String(s.n||s.name.charAt(0)),ph.length>1&&h("b",{},String(ph.length))),
       h("button",{type:"button",class:"info",onclick:()=>openSeason(it.id,s.id,L)},h("strong",{},s.name),h("span",{},epText(s)),s.v?.ano&&h("span",{},s.v.ano)))})));
   L.foot.append(btn("Apagar",async()=>{if(!await confirmBox("Apagar esta ficha?",`“${titleOf(it)}” e as suas fotografias serão apagados definitivamente.`,"Apagar",true))return;
-      await busy("A apagar…",async()=>{await store.deleteItem(it.id);items.delete(it.id);await dropPhotos(allPhotos(it));L.close();render();toast("Ficha apagada")})},"bad"),...(col.kind==="wish"?[btn("✓ Já vi",()=>seen(it,L))]:[]),btn("Fechar",L.close),
-    h("a",{class:"btn",href:"https://www.imdb.com/find/?q="+encodeURIComponent(titleOf(it)),target:"_blank",rel:"noopener"},"Procurar no IMDb ↗"),btn("Editar",()=>{L.close();openForm(id)},"pri"));}
+      await busy("A apagar…",async()=>{await store.deleteItem(it.id);items.delete(it.id);await dropPhotos(allPhotos(it));L.close();render();toast("Ficha apagada")})},"bad"),...(col.kind==="wish"?[btn("✓ Já vi",()=>seen(it,L))]:[]),
+    h("a",{class:"btn",href:"https://www.imdb.com/find/?q="+encodeURIComponent(titleOf(it)),target:"_blank",rel:"noopener"},"Procurar no IMDb ↗"),btn("Editar",()=>{L.close();openForm(id)},"pri"),btn("Fechar",L.close,"",{id:"vclose"}));
+  L.el.classList.add("nohc");}
 function openSeason(id,sid,parent){
   const it=items.get(id),s=it?.seasons.find(s=>s.id===sid);if(!s)return;
   const L=sheet(s.name);L.body.classList.add("view");
   L.body.append(h("div",{class:"sub"},titleOf(it)),gallery(s.photos||[]),factList({v:s.v||{}},"season"),h("h3",{},"Episódios"),
-    s.eps.length?h("div",{class:"box"},h("b",{},epText(s)),s.eps.map(e=>h("div",{class:"ep"},h("span",{"aria-label":e.seen?"Visto":"Por ver"},e.seen?"✓":"○"),h("div",{},e.name,e.note&&h("div",{style:"color:var(--mut);font-size:.9rem;white-space:pre-wrap"},e.note))))):h("div",{class:"note"},"Sem episódios registados."));
+    s.eps.length?h("div",{class:"box"},h("b",{},epText(s)),s.eps.map(e=>h("div",{class:"ep"},epHas("seen")&&h("span",{"aria-label":e.seen?"Visto":"Por ver"},e.seen?"✓":"○"),h("div",{},e.name,epCustom().filter(f=>e.x?.[f.id]).map(f=>h("div",{style:"color:var(--mut);font-size:.9rem"},f.label+": "+e.x[f.id])),epHas("note")&&e.note&&h("div",{style:"color:var(--mut);font-size:.9rem;white-space:pre-wrap"},e.note))))):h("div",{class:"note"},"Sem episódios registados."));
   L.foot.append(btn("Voltar à série",L.close),btn("Editar temporada",()=>{L.close();parent?.close();openForm(id,null,sid)},"pri"))}
 function seen(it,parent){const L=sheet("Já vi",{dlg:true});const opts=cfg.collections.filter(c=>c.kind!=="wish"),sel=h("select",{id:"seenc"},opts.map(c=>h("option",{value:c.id,selected:c.kind===(it.wtype||"film")},c.name))),today_=h("input",{type:"checkbox",checked:true});
   L.body.append(h("label",{class:"f"},"Passar para",sel),h("label",{class:"c"},today_,"Registar a data de hoje em “Visto em”"));
@@ -445,7 +473,7 @@ function openForm(id,draft,seasonId){
       h("label",{class:"f"},"Nome da temporada",h("input",{value:s.name,"aria-label":"Nome da temporada",oninput:e=>{s.name=e.target.value;touch()}})),
       h("b",{},"Fotografias da temporada"),...photoEditor(s.photos,touch,"files_"+s.id),
       ...fieldInputs(s.v,"season","s_"+s.id+"_",touch),h("b",{},"Episódios"),
-      s.eps.map((ep,i)=>h("div",{class:"box"},h("div",{class:"ep"},h("input",{type:"checkbox",checked:ep.seen,"aria-label":"Visto",onchange:e=>{ep.seen=e.target.checked;touch()}}),h("input",{value:ep.name,"aria-label":"Nome do episódio",oninput:e=>{ep.name=e.target.value;touch()}}),btn("✕",async()=>{if(await confirmBox("Remover episódio?",ep.name,"Remover",true)){s.eps.splice(i,1);touch();drawSeasons(s.id)}},"sm bad",{"aria-label":"Remover episódio"})),h("input",{value:ep.note||"",placeholder:"Notas do episódio","aria-label":"Notas do episódio",oninput:e=>{ep.note=e.target.value;touch()}}))),
+      s.eps.map((ep,i)=>h("div",{class:"box"},h("div",{class:"ep"},epHas("seen")&&h("input",{type:"checkbox",checked:ep.seen,"aria-label":"Visto",onchange:e=>{ep.seen=e.target.checked;touch()}}),h("input",{value:ep.name,"aria-label":epFields().find(f=>f.t==="name")?.label||"Nome do episódio",oninput:e=>{ep.name=e.target.value;touch()}}),btn("✕",async()=>{if(await confirmBox("Remover episódio?",ep.name,"Remover",true)){s.eps.splice(i,1);touch();drawSeasons(s.id)}},"sm bad",{"aria-label":"Remover episódio"})),epHas("note")&&h("input",{value:ep.note||"",placeholder:epFields().find(f=>f.t==="note").label,"aria-label":epFields().find(f=>f.t==="note").label,oninput:e=>{ep.note=e.target.value;touch()}}),...epCustom().map(f=>h("input",{value:ep.x?.[f.id]||"",placeholder:f.label,"aria-label":f.label,oninput:e=>{(ep.x=ep.x||{})[f.id]=e.target.value;touch()}})))),
       h("div",{class:"row"},btn("+ Episódio",()=>{s.eps.push({id:uid(),name:"Episódio "+(s.eps.length+1),seen:false,note:""});touch();drawSeasons(s.id)},"sm"),btn("Marcar todos vistos",()=>{s.eps.forEach(e=>e.seen=true);touch();drawSeasons(s.id)},"sm"),btn("Apagar temporada",async()=>{if(await confirmBox("Apagar temporada?",`${s.name}, as suas fotografias e episódios.`,"Apagar",true)){d.seasons.splice(d.seasons.indexOf(s),1);touch();drawSeasons()}},"sm bad")))),
       btn("+ Temporada",()=>{const n=d.seasons.reduce((m,s)=>Math.max(m,s.n||0),0)+1,s={id:uid(),n,name:"Temporada "+n,eps:[],v:{},photos:[]};d.seasons.push(s);touch();drawSeasons(s.id)}))};
   const wt=h("label",{class:"f"}),drawType=()=>{wt.hidden=col.kind!=="wish";wt.replaceChildren("Tipo",h("select",{id:"wtype",onchange:e=>{d.wtype=e.target.value;touch()}},h("option",{value:"film",selected:d.wtype!=="series"},"Filme"),h("option",{value:"series",selected:d.wtype==="series"},"Série")))};drawType();
@@ -563,6 +591,15 @@ function openSettings(){
     P.foot.append(...(isNew||title?[]:[btn("Apagar campo",async()=>{if(await confirmBox("Apagar o campo?",`“${x.label}” deixa de aparecer em todas as fichas depois de guardar as definições.`,"Apagar campo",true)){d.fields.splice(d.fields.indexOf(x),1);touch();P.close();drawF();drawC();drawS();drawFil()}},"bad")]),
       btn("Cancelar",P.close),btn(isNew?"Criar campo":"Aplicar",()=>{if(!name.value.trim()){name.focus();return}if(!title&&!season.checked&&!cols.some(o=>o.cb.checked)){toast("Escolha onde aplicar o campo");return}
         x.label=name.value.trim();x.type=type.value;if(!title){x.not=cols.filter(o=>!o.cb.checked).map(o=>o.c.id);x.season=season.checked}if(isNew)d.fields.push(x);touch();P.close();drawF();drawC();drawS();drawFil()},"pri"))};
+  const efbox=h("div",{class:"box"});
+  const drawEF=()=>{const list=d.epFields||EP_DEFAULT.map(f=>({...f})),set=()=>{d.epFields=list;touch();drawEF()};
+    efbox.replaceChildren(h("div",{style:"color:var(--mut);font-size:.85rem"},"Campos de cada episódio, na ficha de cada temporada. Pode mudar o nome, retirar ou acrescentar campos. Os dados já escritos não se perdem ao retirar um campo."),
+      ...list.map((f,i)=>h("div",{class:"row fld","data-ef":f.id},h("input",{class:"grow",value:f.label,"aria-label":"Nome do campo do episódio",onchange:e=>{if(e.target.value.trim()){f.label=e.target.value.trim();set()}}}),
+        h("span",{style:"color:var(--mut);font-size:.8rem"},f.t==="name"?"nome":f.t==="seen"?"visto/por ver":f.t==="note"?"texto longo":"texto"),
+        f.t!=="name"&&btn("✕",async()=>{if(await confirmBox("Retirar este campo?",`“${f.label}” deixa de aparecer nos episódios.`,"Retirar",true)){list.splice(i,1);set()}},"sm bad",{"aria-label":"Retirar "+f.label}))),
+      h("div",{class:"row"},btn("+ Campo do episódio",()=>{list.push({id:uid(),label:"Novo campo",t:"text"});set()},"sm",{id:"addef"}),
+        ...[["seen","Visto"],["note","Notas do episódio"]].filter(([t])=>!list.some(f=>f.t===t)).map(([t,l])=>btn("+ "+l,()=>{list.push({id:t,label:l,t});set()},"sm"))))};
+  drawEF();
   const drawF=()=>fbox.replaceChildren(...d.fields.map((f,i)=>h("div",{class:"box fld","data-f":f.id},h("div",{class:"row"},h("div",{class:"grow"},h("b",{},f.label),h("div",{style:"color:var(--mut);font-size:.83rem"},types[f.type]+" · "+where_(f))),
       btn("Editar",()=>fieldDialog(f),"sm",{"aria-label":"Editar "+f.label}),btn("↑",()=>{[d.fields[i-1],d.fields[i]]=[f,d.fields[i-1]];touch();drawF();drawC();drawS();drawFil()},"sm",{disabled:i===0,"aria-label":"Subir"}),btn("↓",()=>{[d.fields[i+1],d.fields[i]]=[f,d.fields[i+1]];touch();drawF();drawC();drawS();drawFil()},"sm",{disabled:i===d.fields.length-1,"aria-label":"Descer"})))),
     btn("+ Novo campo",()=>fieldDialog(null)));
@@ -625,14 +662,16 @@ function openSettings(){
   L.body.append(...[!folderOk&&folderPart,sec("sync","Sincronização",h("div",{class:"box"},meta.dbx?"Ligado ao Dropbox."+(meta.lastSync?" Última sincronização: "+new Date(meta.lastSync).toLocaleString("pt-PT"):""):"Ainda não está ligado ao Dropbox.",
       h("label",{class:"c"},chk,"Sincronizar automaticamente ao abrir a app"),
       !pc&&h("label",{class:"f"},"Fotografias a guardar neste telemóvel",h("select",{id:"gallery",onchange:async e=>{await setMeta("gallery",e.target.value);toast("Aplica-se na próxima sincronização")}},h("option",{value:"all"},"Toda a galeria"),h("option",{value:"covers",selected:meta.gallery==="covers"},"Só as capas (as outras quando as abrir)"))),
-      btn(meta.dbx?"Voltar a ligar ao Dropbox":"Ligar ao Dropbox",guard(async()=>connectDialog(L))),meta.dbx&&btn("Desligar o Dropbox",guard(async()=>{if(!await confirmBox("Desligar o Dropbox?","Este aparelho deixa de sincronizar. Os dados ficam.","Desligar",true))return;await setMeta("dbx",null);L.close();toast("Dropbox desligado")}),"bad"),usage)),
+      meta.dbx&&btn("Verificar todas as fotografias",guard(async()=>{L.close();doSync(false,true)}),"",{id:"fullcheck"}),btn(meta.dbx?"Voltar a ligar ao Dropbox":"Ligar ao Dropbox",guard(async()=>connectDialog(L))),meta.dbx&&btn("Desligar o Dropbox",guard(async()=>{if(!await confirmBox("Desligar o Dropbox?","Este aparelho deixa de sincronizar. Os dados ficam.","Desligar",true))return;await setMeta("dbx",null);L.close();toast("Dropbox desligado")}),"bad"),usage)),
     pc&&sec("import","Importar capas",h("div",{class:"box"},"Lê os nomes “ano - nome original (nome em português)” e cria as fichas. As dúvidas vão para “A preencher”.",btn("Importar capas de uma pasta",guard(async()=>{L.close();importDialog()})))),
     sec("theme","Aspeto",h("div",{class:"box"},h("label",{class:"f"},"Tema (neste aparelho)",theme),
+      h("label",{class:"c"},h("input",{type:"checkbox",id:"decauto",checked:pref.get("dec","1")==="1",onchange:e=>{pref.set("dec",e.target.checked?"1":"0");render()}}),"Agrupar listas grandes por décadas (mais rápido; neste aparelho)"),
       !isApp&&canFs&&h("label",{class:"c"},h("input",{type:"checkbox",id:"fsauto",checked:pref.get("fs","1")!=="0",onchange:e=>pref.set("fs",e.target.checked?"1":"0")}),"Passar a ecrã inteiro ao primeiro clique (neste aparelho)"),
       !isApp&&canFs&&btn("⛶ Ecrã inteiro: ligar ou desligar",()=>{autoFs=false;document.fullscreenElement?document.exitFullscreen():enterFs()},"",{id:"fsnow"}),
       !isApp&&btn("Instalar como app",install,"",{id:"installapp"}),
       isApp&&h("div",{class:"hint"},"A app está a ser usada como aplicação, sem barra de endereço."))),
     pc&&sec("fields","Campos das fichas",fbox),
+    pc&&sec("epf","Campos dos episódios",efbox),
     sec("sort","Ordenação",sortbox),
     sec("filters","Botões de filtro",filbox),
     pc&&sec("genres","Géneros",gbox),
@@ -668,7 +707,7 @@ function resetDialog(){
       if(pc&&folderOk){await flushOriginals();await writeFile(meta.dir,`dados-antes-de-repor-${today()}-${new Date().toTimeString().slice(0,8).replace(/:/g,"")}.json`,JSON.stringify(snapshot()))}
       if(lost.length){await store.deleteMany(lost.map(i=>i.id));lost.forEach(i=>items.delete(i.id));await dropPhotos(lost.flatMap(allPhotos))}
       if(has("fields")||has("cols")||has("genres")||has("sorts")){const n=clone(cfg),d=defaults();
-        if(has("fields")){n.fields=d.fields;n.collections.forEach(c=>{c.list=(d.collections.find(x=>x.id===c.id)||d.collections.find(x=>x.kind===c.kind)).list.slice();delete c.lay});delete n.filters;delete n.sorts;delete n.sortDefault}
+        if(has("fields")){n.fields=d.fields;n.collections.forEach(c=>{c.list=(d.collections.find(x=>x.id===c.id)||d.collections.find(x=>x.kind===c.kind)).list.slice();delete c.lay});delete n.filters;delete n.sorts;delete n.sortDefault;delete n.epFields}
         if(has("cols")){const keep=n.collections.filter(c=>!d.collections.some(x=>x.id===c.id)&&[...items.values()].some(i=>i.col===c.id));
           const base=d.collections.map(c=>{const o=n.collections.find(x=>x.id===c.id);return{...c,list:o?.list||c.list,...(o?.lay?{lay:o.lay}:{})}});base.splice(base.findIndex(c=>c.kind==="wish"),0,...keep);n.collections=base}
         if(has("genres"))delete n.genres;if(has("sorts")){delete n.sorts;delete n.sortDefault}
@@ -744,11 +783,11 @@ function askConflict(l,r){return new Promise(res=>{const L=sheet("Duas versões 
     btn("Manter esta versão",()=>{L.close();res(x)},"pri"));
   L.body.append(h("div",{},"A mesma ficha foi alterada neste aparelho e noutro. Escolha a que fica."),desc(l,"Neste aparelho"),desc(r,"No outro aparelho"))})}
 let syncing=false;
-async function doSync(auto){
+async function doSync(auto,force){
   if(syncing)return;if(!meta.dbx){if(!auto)connectDialog();return}
   if(!navigator.onLine){toast("Sem internet. As alterações ficam guardadas para sincronizar depois.");return}
   if(!auto&&meta.role==="pc"&&meta.dir&&!folderOk)await folderReady(true).catch(()=>{});
-  syncing=true;const r=await busy("A sincronizar…",runSync);syncing=false;
+  syncing=true;forceCheck=!!force;const r=await busy("A sincronizar…",runSync);forceCheck=false;syncing=false;
   if(!r){items=new Map((await dbAll("items")).map(i=>[i.id,i]));render();return}
   thumbs.clear();render();
   if(meta.role==="pc"&&r.fresh.length){const n=r.fresh.length;const L=sheet("Fichas por preencher",{dlg:true});L.body.append(h("div",{},`${n} ${n===1?"ficha nova precisa":"fichas novas precisam"} de ser preenchid${n===1?"a":"as"}.`),...r.fresh.slice(0,30).map(i=>h("div",{},"• "+titleOf(i))));

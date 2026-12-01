@@ -78,6 +78,7 @@ async function merge(remote, msg) {
   const config = remote?.config && (first || (remote.config.upd || 0) > (cfg.upd || 0)) ? remote.config : cfg;
   return { config, out, fresh };
 }
+let forceCheck = false;
 async function runSync(msg) {
   msg("A ligar ao Dropbox…"); await accessToken();
   if (meta.role === "pc") await folderReady(false);
@@ -88,9 +89,12 @@ async function runSync(msg) {
     catch (e) { if (!(e.status === 409 && /not_found/.test(e.text))) throw e; }
     const { config, out, fresh } = await merge(remote, msg);
     const live = [...out.values()].filter(i => !i.del), photos = live.flatMap(allPhotos);
+    /* se as fotografias são as mesmas da última sincronização completa, não se volta a verificar uma a uma */
+    const sig = meta.role + "|" + (meta.gallery || "all") + "|" + photos.map(p => p.id + ":" + (p.tv || 0)).sort().join(",");
+    const skip = meta.photoSig === sig && !forceCheck;
     /* 1. enviar fotografias em falta */
-    const there = new Set(await list("/fotos")), jobs = [];
-    for (const p of photos) for (const [key, name] of [[p.id + "_v", p.id + "_v.jpg"], [p.id + "_t" + (p.tv || 0), `${p.id}_t${p.tv || 0}.jpg`]]) if (!there.has(name)) jobs.push({ p, key, name });
+    const there = skip ? new Set() : new Set(await list("/fotos")), jobs = [];
+    if (!skip) for (const p of photos) for (const [key, name] of [[p.id + "_v", p.id + "_v.jpg"], [p.id + "_t" + (p.tv || 0), `${p.id}_t${p.tv || 0}.jpg`]]) if (!there.has(name)) jobs.push({ p, key, name });
     let n = 0;
     await pool(jobs, 3, async j => { let b = await dbGet("blobs", j.key); if (!b && meta.role === "pc") b = await rebuild(j.p, j.key); if (b) await up("/fotos/" + j.name, b); msg(`A enviar fotografias: ${++n} de ${jobs.length}`); });
     /* 2. originais das fotografias novas: do telemóvel para o computador */
@@ -115,7 +119,7 @@ async function runSync(msg) {
     await setMeta("base", Object.fromEntries([...out.values()].map(i => [i.id, i.upd])));
     /* 5. receber fotografias */
     const have = new Set(await dbKeys("blobs")), want = [];
-    for (const it of live) allPhotos(it).forEach((p, i) => {
+    if (!skip) for (const it of live) allPhotos(it).forEach((p, i) => {
       const t = p.id + "_t" + (p.tv || 0); if (!have.has(t)) want.push({ key: t, name: `${p.id}_t${p.tv || 0}.jpg` });
       if (!have.has(p.id + "_v") && (meta.gallery !== "covers" || i === 0)) want.push({ key: p.id + "_v", name: p.id + "_v.jpg" });
     });
@@ -123,7 +127,8 @@ async function runSync(msg) {
     await pool(want, 4, async w => { try { await dbPut("blobs", w.key, (await down("/fotos/" + w.name)).blob); } catch (e) { if (e.status !== 409) throw e; missing++; } msg(`A receber fotografias: ${++n} de ${want.length}`); });
     /* 6. limpar no Dropbox fotografias que já não são usadas */
     const used = new Set(photos.flatMap(p => [p.id + "_v.jpg", `${p.id}_t${p.tv || 0}.jpg`]));
-    for (const name of there) if (!used.has(name)) try { await rpc("files/delete_v2", { path: "/fotos/" + name }); } catch (e) { console.warn(e); }
+    if (!skip) for (const name of there) if (!used.has(name)) try { await rpc("files/delete_v2", { path: "/fotos/" + name }); } catch (e) { console.warn(e); }
+    if (!skip) await setMeta("photoSig", sig);
     await setMeta("lastSync", Date.now()); await flushOriginals(); await backupNow().catch(console.warn);
     return { fresh, missing };
   }

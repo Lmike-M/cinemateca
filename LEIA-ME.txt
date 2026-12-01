@@ -180,6 +180,17 @@ Funciona ficha a ficha e pede confirmação antes de aplicar.
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 
+NOVIDADES DESTA VERSÃO
+----------------------
+- Listas grandes (mais de 40 fichas) aparecem agrupadas por décadas; toque na década para abrir ou fechar.
+  Pode desligar em Definições > Aspeto.
+- Ao abrir, a sincronização não volta a verificar as fotografias se nada mudou.
+  Definições > Sincronização > "Verificar todas as fotografias" força a verificação completa.
+- Definições > Campos dos episódios: mudar o nome, retirar ou acrescentar campos.
+- Ficha: "Fechar" fica no fundo, depois de "Editar"; a foto ocupa a largura do ecrã (toque para ampliar).
+- Ao escrever, aparece uma barra por cima do teclado; deslize para baixo para o fechar.
+- O texto da lista principal já não fica selecionado.
+
 ATUALIZAR A APP
 ---------------
 Se receber ficheiros novos, carregue-os no mesmo repositório do GitHub (Add file >

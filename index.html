@@ -195,6 +195,23 @@ details.sec>.box,details.sec>div>.box{background:var(--card)}
 .install{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:.9rem}.install span{flex:1;min-width:0}.install button{flex:none}
 .sb ol{margin:0;padding-left:22px;display:grid;gap:6px}
 html:fullscreen,body:fullscreen{background:var(--bg)}
+
+.it,.it *,.dech{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.list .it{content-visibility:auto;contain-intrinsic-size:auto 76px}
+.decs{display:grid;gap:10px}
+.dech{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,var(--card),var(--bg2));color:var(--fg);font:inherit;cursor:pointer;margin-bottom:8px}
+.dech .dl{font-family:"Bebas Neue",Impact,sans-serif;font-size:1.5rem;letter-spacing:.06em;flex:1}
+.dech .dn{color:var(--mut);font-size:.85rem}.dech .arr{color:var(--gold,#ffc24b);width:1.2em}
+.dec.open .dech{border-color:#ffc24b66}
+.nohc .sh .close{display:none}
+#kbbar{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:column;padding:6px 10px 5px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0006;touch-action:none;color:var(--mut);font-size:.72rem}
+#kbbar[hidden]{display:none}#kbbar .grab{width:44px;height:5px;border-radius:3px;background:var(--mut);opacity:.6}
+.view .photos{overflow:visible;display:block;padding:0}
+.view .photos .th{display:block;width:100%;height:auto;aspect-ratio:auto;border-radius:12px;background:none;overflow:hidden}
+.view .photos .th:first-child{width:100%;height:auto;min-height:140px;box-shadow:var(--shadow)}
+.view .photos .th img{width:100%;height:auto;object-fit:contain;display:block}
+.view .photos .th:not(:first-child){display:inline-block;width:84px;height:124px;margin:10px 8px 0 0}
+.view .photos .th:not(:first-child) img{height:100%;object-fit:cover}
 </style>
 </head>
 <body>
