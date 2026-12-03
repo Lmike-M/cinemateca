@@ -189,7 +189,8 @@ NOVIDADES DESTA VERSÃO
 - Campos dos episódios (Visto, Notas, ou novos) estão agora em Definições > Campos das fichas: em "Editar campo" marque "Cada episódio das temporadas".
   Só o ano e os nomes (original e em português) não se podem apagar; todos os outros podem ser editados, apagados ou acrescentados.
 - Definições > "Coleções e campos das fichas principais" passou para antes de "Campos das fichas".
-- Botões + e − por cima de "Cartazes" abrem ou fecham todas as décadas.
+- O campo "Episódios" (lista de episódios das temporadas) está em Campos das fichas > Editar: pode ficar visível ou oculto nas fichas das séries.
+- Botões + e − no fim da linha dos separadores (Filmes, Séries…) abrem ou fecham todas as décadas.
 - Ficha: "Fechar" fica no fundo, depois de "Editar"; a foto ocupa a largura do ecrã (toque para ampliar).
 - Ao escrever, aparece uma barra por cima do teclado; deslize para baixo para o fechar.
 - O texto da lista principal já não fica selecionado.
